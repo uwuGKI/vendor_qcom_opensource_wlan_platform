@@ -78,12 +78,13 @@ ifeq ($(CONFIG_SLATE_MODULE_ENABLED), y)
 KBUILD_CPPFLAGS += -DSLATE_MODULE_ENABLED
 endif
 
-found = $(shell if grep -qF "int msm_pcie_dsp_link_control" $(srctree)/include/linux/msm_pcie.h; then echo "yes" ;else echo "no" ;fi;)
+WLAN_PLATFORM_API_ROOT ?= $(srctree)
+found = $(shell if test -f $(WLAN_PLATFORM_API_ROOT)/include/linux/msm_pcie.h && grep -qF "int msm_pcie_dsp_link_control" $(WLAN_PLATFORM_API_ROOT)/include/linux/msm_pcie.h; then echo "yes" ;else echo "no" ;fi;)
 ifeq ($(findstring yes, $(found)), yes)
 KBUILD_CPPFLAGS += -DCONFIG_PCIE_SWITCH_SUPPORT
 endif
 
-found = $(shell if grep -qF "int msm_pcie_retrain_port_link" $(srctree)/include/linux/msm_pcie.h; then echo "yes" ;else echo "no" ;fi;)
+found = $(shell if test -f $(WLAN_PLATFORM_API_ROOT)/include/linux/msm_pcie.h && grep -qF "int msm_pcie_retrain_port_link" $(WLAN_PLATFORM_API_ROOT)/include/linux/msm_pcie.h; then echo "yes" ;else echo "no" ;fi;)
 ifeq ($(findstring yes, $(found)), yes)
 KBUILD_CPPFLAGS += -DCONFIG_PCIE_SWITCH_RETRAIN_LINK_SUPPORT
 endif
