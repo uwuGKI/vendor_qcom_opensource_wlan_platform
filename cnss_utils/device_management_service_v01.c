@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 /* Copyright (c) 2020-2021, The Linux Foundation. All rights reserved. */
 
-#include <linux/soc/qcom/qmi.h>
+#include <platform/linux/soc/qcom/qmi.h>
 
 #include "device_management_service_v01.h"
 

@@ -5,7 +5,7 @@
 #ifndef WLAN_FIRMWARE_SERVICE_V01_H
 #define WLAN_FIRMWARE_SERVICE_V01_H
 
-#include <linux/soc/qcom/qmi.h>
+#include <platform/linux/soc/qcom/qmi.h>
 
 #define WLFW_SERVICE_ID_V01 0x45
 #define WLFW_SERVICE_VERS_V01 0x01

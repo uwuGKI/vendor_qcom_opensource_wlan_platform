@@ -12,7 +12,7 @@
 #include <linux/pinctrl/qcom-pinctrl.h>
 #include <linux/regulator/consumer.h>
 #if IS_ENABLED(CONFIG_QCOM_COMMAND_DB)
-#include <soc/qcom/cmd-db.h>
+#include <platform/soc/qcom/cmd-db.h>
 #endif
 
 #include "main.h"

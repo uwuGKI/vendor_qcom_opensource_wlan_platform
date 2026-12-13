@@ -4,7 +4,7 @@
 #ifndef IP_MULTIMEDIA_SUBSYSTEM_PRIVATE_SERVICE_V01_H
 #define IP_MULTIMEDIA_SUBSYSTEM_PRIVATE_SERVICE_V01_H
 
-#include <linux/soc/qcom/qmi.h>
+#include <platform/linux/soc/qcom/qmi.h>
 
 #define IMSPRIVATE_SERVICE_ID_V01 0x4D
 #define IMSPRIVATE_SERVICE_VERS_V01 0x01

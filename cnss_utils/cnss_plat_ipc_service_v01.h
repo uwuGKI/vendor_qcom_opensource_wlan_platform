@@ -4,7 +4,7 @@
 #ifndef CNSS_PLAT_IPC_SERVICE_V01_H
 #define CNSS_PLAT_IPC_SERVICE_V01_H
 
-#include <linux/soc/qcom/qmi.h>
+#include <platform/linux/soc/qcom/qmi.h>
 
 #define CNSS_PLATFORM_SERVICE_ID_V01 0x42E
 #define CNSS_PLATFORM_SERVICE_VERS_V01 0x01

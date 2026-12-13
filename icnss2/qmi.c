@@ -20,7 +20,7 @@
 #include <linux/ipc_logging.h>
 #include <linux/thread_info.h>
 #include <linux/firmware.h>
-#include <linux/soc/qcom/qmi.h>
+#include <platform/linux/soc/qcom/qmi.h>
 #include <linux/platform_device.h>
 #ifdef CONFIG_CNSS_OUT_OF_TREE
 #include "icnss2.h"

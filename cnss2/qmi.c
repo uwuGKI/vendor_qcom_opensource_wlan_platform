@@ -5,7 +5,7 @@
  */
 
 #include <linux/module.h>
-#include <linux/soc/qcom/qmi.h>
+#include <platform/linux/soc/qcom/qmi.h>
 
 #include "bus.h"
 #include "debug.h"

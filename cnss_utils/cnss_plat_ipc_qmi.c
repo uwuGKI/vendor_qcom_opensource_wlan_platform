@@ -5,8 +5,8 @@
  */
 #include <linux/module.h>
 #include <linux/kernel.h>
-#include <linux/qrtr.h>
-#include <linux/soc/qcom/qmi.h>
+#include <platform/uapi/linux/qrtr.h>
+#include <platform/linux/soc/qcom/qmi.h>
 #if IS_ENABLED(CONFIG_IPC_LOGGING)
 #include <linux/ipc_logging.h>
 #endif
