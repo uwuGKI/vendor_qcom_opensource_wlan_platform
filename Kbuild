@@ -1,3 +1,31 @@
+KBUILD_EXTRA_SYMBOLS += $(wildcard $(obj)/../../../../oplus/kernel/core/*Module.symvers) $(wildcard $(obj)/../../platform-drivers/*Module.symvers)
+export WLAN_PLATFORM_ROOT := $(src)
+export CONFIG_CNSS_OUT_OF_TREE := y
+export CONFIG_PCI_MSM := y
+export CONFIG_CNSS2 := m
+export CONFIG_CNSS2_QMI := y
+export CONFIG_CNSS_QMI_SVC := m
+export CONFIG_CNSS_PLAT_IPC_QMI_SVC := m
+export CONFIG_CNSS_GENL := m
+export CONFIG_WCNSS_MEM_PRE_ALLOC := m
+export CONFIG_CNSS_UTILS := m
+PD_ROOT := $(abspath $(src)/../../platform-drivers)
+# SPDX-License-Identifier: GPL-2.0
+LINUXINCLUDE := -I$(PD_ROOT)/include/conn_compat/override_inc -I$(PD_ROOT)/include/conn_compat/override_inc/uapi -I$(PD_ROOT)/include/shared_compat/gunyah_override_inc -I$(PD_ROOT)/include/shared_compat/gunyah_override_inc/uapi $(LINUXINCLUDE)
+K618_COMMON_FLAGS := -include $(PD_ROOT)/include/shared_compat/k618_compat.h \
+             -include $(PD_ROOT)/include/conn_compat/conn_mm_compat.h \
+             -I$(PD_ROOT)/include/shared_compat/include \
+             -I$(PD_ROOT)/include/shared_compat/include/uapi \
+             -I$(PD_ROOT)/include/shared_compat/arch_arm64_include \
+             -I$(PD_ROOT)/include/conn_compat/internal_inc \
+             -fno-sanitize=array-bounds -fno-sanitize=local-bounds -Wno-array-bounds \
+             -Wno-macro-redefined -Wno-missing-prototypes -Wno-unused-function -Wno-unused-variable \
+             -Wno-unused-but-set-variable -Wno-unused-but-set-parameter -Wno-implicit-fallthrough \
+             -Wno-format -Wno-enum-conversion -Wno-cast-function-type-strict \
+             -Wno-incompatible-pointer-types-discards-qualifiers 
+ccflags-y += $(K618_COMMON_FLAGS)
+subdir-ccflags-y += $(K618_COMMON_FLAGS)
+
 ifeq ($(CONFIG_CNSS_OUT_OF_TREE),y)
 KBUILD_CPPFLAGS += -DCONFIG_CNSS_OUT_OF_TREE
 endif
@@ -96,12 +124,20 @@ else
 KBUILD_CPPFLAGS += -DCONFIG_MHI_BUF_LEN=0x8000
 endif
 
-found = $(shell if grep -qF "int msm_pcie_dsp_link_control" $(srctree)/include/linux/msm_pcie.h; then echo "yes" ;else echo "no" ;fi;)
+#ifdef OPLUS_FEATURE_WIFI_BDF
+KBUILD_CPPFLAGS += -DOPLUS_FEATURE_WIFI_BDF
+#endif /* OPLUS_FEATURE_WIFI_BDF */
+
+#ifdef OPLUS_FEATURE_WIFI_MAC
+KBUILD_CPPFLAGS += -DOPLUS_FEATURE_WIFI_MAC
+#endif /* OPLUS_FEATURE_WIFI_MAC */
+
+found = $(shell if grep -qF "int msm_pcie_dsp_link_control" $(PD_ROOT)/include/shared_compat/include/linux/msm_pcie.h; then echo "yes" ;else echo "no" ;fi;)
 ifeq ($(findstring yes, $(found)), yes)
 KBUILD_CPPFLAGS += -DCONFIG_PCIE_SWITCH_SUPPORT
 endif
 
-found = $(shell if grep -qF "int msm_pcie_retrain_port_link" $(srctree)/include/linux/msm_pcie.h; then echo "yes" ;else echo "no" ;fi;)
+found = $(shell if grep -qF "int msm_pcie_retrain_port_link" $(PD_ROOT)/include/shared_compat/include/linux/msm_pcie.h; then echo "yes" ;else echo "no" ;fi;)
 ifeq ($(findstring yes, $(found)), yes)
 KBUILD_CPPFLAGS += -DCONFIG_PCIE_SWITCH_RETRAIN_LINK_SUPPORT
 endif

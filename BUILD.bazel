@@ -1,34 +1,40 @@
-load("//build/kernel/kleaf:kernel.bzl", "ddk_headers")
-load(":wlan_platform_modules.bzl", "define_modules")
+# SPDX-License-Identifier: GPL-2.0
 
+load("//build/kernel/kleaf:kernel.bzl", "kernel_module")
 
-package(
-    default_visibility = [
-        "//visibility:public",
+package(default_visibility = ["//visibility:public"])
+
+filegroup(
+    name = "headers",
+    srcs = glob(["inc/**/*.h", "cnss_utils/**/*.h"], allow_empty = True),
+)
+
+kernel_module(
+    name = "wlan_platform_modules",
+    srcs = glob(
+        ["Kbuild", "Makefile", "**/*.c", "**/*.h", "**/Kbuild", "**/Makefile"],
+        exclude = ["dt/**"],
+    ) + [
+        "//vendor/qcom/opensource/platform-drivers:conn_compat_sources",
+        "//vendor/qcom/opensource/platform-drivers:kalama_compat_sources",
+        "//vendor/qcom/opensource/platform-drivers:shared_compat_sources",
+    ],
+    outs = [
+        "cnss2/cnss2.ko",
+        "cnss_genl/cnss_nl.ko",
+        "cnss_prealloc/cnss_prealloc.ko",
+        "cnss_utils/cnss_plat_ipc_qmi_svc.ko",
+        "cnss_utils/cnss_utils.ko",
+        "cnss_utils/wlan_firmware_service.ko",
+    ],
+    kernel_build = "//device/oneplus/aston:aston_kernel",
+    makefile = ["Makefile"],
+    deps = [
+        "//vendor/oplus/kernel/core:oplus_core_modules",
+        "//vendor/qcom/opensource/platform-drivers:clk-qcom",
+        "//vendor/qcom/opensource/platform-drivers:pinctrl-msm",
+        "//vendor/qcom/opensource/platform-drivers:qcom-dma-heaps",
+        "//vendor/qcom/opensource/platform-drivers:qcom_rpmh",
+        "//vendor/qcom/opensource/platform-drivers:platform_modules",
     ],
 )
-
-ddk_headers(
-    name = "wlan-platform-headers",
-    hdrs = glob([
-        "inc/*.h",
-    ]),
-    includes = ["inc"],
-)
-
-ddk_headers(
-    name = "wlan-platform-private-headers",
-    hdrs = glob([
-        "cnss2/*.h",
-        "cnss_utils/*.h",
-        "icnss2/*.h"
-    ]),
-    includes = ["cnss2", "cnss_utils", "icnss2"],
-)
-
-ddk_headers(
-    name = "all-wlan-platform-headers",
-    hdrs = [":wlan-platform-headers", ":wlan-platform-private-headers"],
-)
-
-define_modules()
