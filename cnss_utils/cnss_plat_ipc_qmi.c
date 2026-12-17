@@ -941,8 +941,10 @@ static bool cnss_plat_ipc_is_valid_dt_node_found(void)
 			break;
 	}
 
-	if (dn)
+	if (dn) {
+		of_node_put(dn);
 		return true;
+	}
 
 	return false;
 }
@@ -986,3 +988,5 @@ module_init(cnss_plat_ipc_qmi_svc_init);
 module_exit(cnss_plat_ipc_qmi_svc_exit);
 MODULE_LICENSE("GPL v2");
 MODULE_DESCRIPTION("CNSS Platform IPC QMI Service");
+
+MODULE_IMPORT_NS("DMA_BUF");

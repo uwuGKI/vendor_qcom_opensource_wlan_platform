@@ -506,8 +506,10 @@ static bool cnss_prealloc_is_valid_dt_node_found(void)
 			break;
 	}
 
-	if (dn)
+	if (dn) {
+		of_node_put(dn);
 		return true;
+	}
 
 	return false;
 }
@@ -528,3 +530,5 @@ static void __exit cnss_prealloc_exit(void)
 module_init(cnss_prealloc_init);
 module_exit(cnss_prealloc_exit);
 
+
+MODULE_IMPORT_NS("DMA_BUF");

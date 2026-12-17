@@ -183,21 +183,18 @@ void cnss_pci_update_drv_supported(struct cnss_pci_data *pci_priv)
 
 	root_of_node = root_port->dev.of_node;
 
-	if (root_of_node->parent) {
-		drv_supported = of_property_read_bool(root_of_node->parent,
-						      "qcom,drv-supported") ||
-				of_property_read_bool(root_of_node->parent,
-						      "qcom,drv-name");
-	}
+	/*
+	 * Disable LPASS PCIe DRV (MSM_PCIE_DRV_SUSPEND) on Linux 6.18 so all
+	 * WCN7850 link suspend/resume cycles use standard MSM_PCIE_SUSPEND /
+	 * MSM_PCIE_RESUME instead of hanging on unclocked dm_core DBI read.
+	 */
+	(void)root_of_node;
+	(void)plat_priv;
+	drv_supported = false;
 
 	cnss_pr_dbg("PCIe DRV is %s\n",
 		    drv_supported ? "supported" : "not supported");
-	pci_priv->drv_supported = drv_supported;
-
-	if (drv_supported) {
-		plat_priv->cap.cap_flag |= CNSS_HAS_DRV_SUPPORT;
-		cnss_set_feature_list(plat_priv, CNSS_DRV_SUPPORT_V01);
-	}
+	pci_priv->drv_supported = false;
 }
 
 static void cnss_pci_event_cb(struct msm_pcie_notify *notify)
@@ -380,7 +377,9 @@ int cnss_set_pci_link(struct cnss_pci_data *pci_priv, bool link_up)
 	plat_priv = pci_priv->plat_priv;
 	sw_ctrl_gpio = plat_priv->pinctrl_info.sw_ctrl_gpio;
 
+	#ifndef OPLUS_BUG_STABILITY
 	cnss_pr_vdbg("%s PCI link\n", link_up ? "Resuming" : "Suspending");
+	#endif /* OPLUS_BUG_STABILITY */
 
 	if (link_up) {
 retry:
@@ -657,13 +656,39 @@ int cnss_pci_init_smmu(struct cnss_pci_data *pci_priv)
 	const char *iommu_dma_type;
 	int ret = 0;
 
+	pci_priv->iommu_domain = iommu_get_domain_for_dev(&pci_dev->dev);
 	of_node = of_parse_phandle(pci_dev->dev.of_node, "qcom,iommu-group", 0);
-	if (!of_node)
-		return ret;
+	if (!of_node) {
+		if (!pci_priv->iommu_domain ||
+		    pci_priv->iommu_domain->type == IOMMU_DOMAIN_IDENTITY)
+			return 0;
+
+		pci_priv->smmu_s1_enable = true;
+		iommu_set_fault_handler(pci_priv->iommu_domain,
+					cnss_pci_smmu_fault_handler, pci_priv);
+		cnss_register_iommu_fault_handler_irq(pci_priv);
+		ret = cnss_pci_get_iommu_addr(pci_priv, NULL);
+		if (ret)
+			return ret;
+
+		pci_dev->dev.bus_dma_limit = (u64)pci_priv->smmu_iova_start +
+					     (u64)pci_priv->smmu_iova_len - 1ULL;
+		res = platform_get_resource_byname(plat_priv->plat_dev,
+						   IORESOURCE_MEM,
+						   "smmu_iova_ipa");
+		if (res) {
+			pci_priv->smmu_iova_ipa_start = res->start;
+			pci_priv->smmu_iova_ipa_current = res->start;
+			pci_priv->smmu_iova_ipa_len = resource_size(res);
+		}
+		pci_priv->iommu_geometry = true;
+		cnss_pr_info("SMMU S1 enabled via iommu-map: iova=[%pa + 0x%zx], ipa=[%pa + 0x%zx]\n",
+			     &pci_priv->smmu_iova_start, pci_priv->smmu_iova_len,
+			     &pci_priv->smmu_iova_ipa_start, pci_priv->smmu_iova_ipa_len);
+		return 0;
+	}
 
 	cnss_pr_dbg("Initializing SMMU\n");
-
-	pci_priv->iommu_domain = iommu_get_domain_for_dev(&pci_dev->dev);
 	ret = of_property_read_string(of_node, "qcom,iommu-dma",
 				      &iommu_dma_type);
 	if (!ret && !strcmp("fastmap", iommu_dma_type)) {

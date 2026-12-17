@@ -400,3 +400,5 @@ EXPORT_SYMBOL(cnss_plat_ipc_qmi_reg_client_resp_msg_v01_ei);
 
 MODULE_LICENSE("GPL v2");
 MODULE_DESCRIPTION("WLAN FW QMI service");
+
+MODULE_IMPORT_NS("DMA_BUF");

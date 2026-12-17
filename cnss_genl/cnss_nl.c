@@ -105,7 +105,7 @@ static int cld80211_pre_doit(const struct genl_ops *ops, struct sk_buff *skb,
 }
 #endif
 /* The netlink family */
-static struct genl_family cld80211_fam __ro_after_init = {
+static struct genl_family cld80211_fam = {
 	.name = CLD80211_GENL_NAME,
 	.hdrsize = 0,			/* no private header */
 	.version = 1,			/* no particular meaning now */
@@ -229,8 +229,10 @@ static bool cld80211_is_valid_dt_node_found(void)
 			break;
 	}
 
-	if (dn)
+	if (dn) {
+		of_node_put(dn);
 		return true;
+	}
 
 	return false;
 }
@@ -253,3 +255,5 @@ module_exit(cld80211_exit);
 
 MODULE_LICENSE("GPL v2");
 MODULE_DESCRIPTION("CNSS generic netlink module");
+
+MODULE_IMPORT_NS("DMA_BUF");

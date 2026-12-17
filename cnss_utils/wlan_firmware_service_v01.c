@@ -7586,8 +7586,10 @@ static bool wlfw_is_valid_dt_node_found(void)
 			break;
 	}
 
-	if (dn)
+	if (dn) {
+		of_node_put(dn);
 		return true;
+	}
 
 	return false;
 }
@@ -7603,3 +7605,5 @@ static int __init wlfw_init(void)
 module_init(wlfw_init);
 MODULE_LICENSE("GPL v2");
 MODULE_DESCRIPTION("WLAN FW QMI service");
+
+MODULE_IMPORT_NS("DMA_BUF");
