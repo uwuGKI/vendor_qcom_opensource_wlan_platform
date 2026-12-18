@@ -875,6 +875,105 @@ static void icnss_wait_for_slate_complete(struct icnss_priv *priv)
 }
 #endif
 
+static const struct icnss_msa_perm_list_t msa_perm_secure_list[ICNSS_MSA_PERM_MAX] = {
+	[ICNSS_MSA_PERM_HLOS_ALL] = {
+		.vmids = {VMID_HLOS},
+		.perms = {PERM_READ | PERM_WRITE | PERM_EXEC},
+		.nelems = 1,
+	},
+	[ICNSS_MSA_PERM_WLAN_HW_RW] = {
+		.vmids = {VMID_MSS_MSA, VMID_WLAN},
+		.perms = {PERM_READ | PERM_WRITE,
+			  PERM_READ | PERM_WRITE},
+		.nelems = 2,
+	},
+};
+
+static const struct icnss_msa_perm_list_t msa_perm_list[ICNSS_MSA_PERM_MAX] = {
+	[ICNSS_MSA_PERM_HLOS_ALL] = {
+		.vmids = {VMID_HLOS},
+		.perms = {PERM_READ | PERM_WRITE | PERM_EXEC},
+		.nelems = 1,
+	},
+	[ICNSS_MSA_PERM_WLAN_HW_RW] = {
+		.vmids = {VMID_MSS_MSA, VMID_WLAN, VMID_WLAN_CE},
+		.perms = {PERM_READ | PERM_WRITE,
+			  PERM_READ | PERM_WRITE,
+			  PERM_READ | PERM_WRITE},
+		.nelems = 3,
+	},
+};
+
+static int icnss_assign_msa_perm(struct icnss_mem_region_info *mem_region,
+				 enum icnss_msa_perm new_perm)
+{
+	int ret;
+	phys_addr_t addr = mem_region->reg_addr;
+	u32 size = mem_region->size;
+	u32 i;
+	u32 source_vmids[ICNSS_MAX_VMIDS] = {0};
+	u32 dest_vmids[ICNSS_MAX_VMIDS] = {0};
+	u32 dest_perms[ICNSS_MAX_VMIDS] = {0};
+	const struct icnss_msa_perm_list_t *new_perm_list, *old_perm_list;
+
+	if (mem_region->secure_flag) {
+		new_perm_list = &msa_perm_secure_list[new_perm];
+		old_perm_list = &msa_perm_secure_list[mem_region->perm];
+	} else {
+		new_perm_list = &msa_perm_list[new_perm];
+		old_perm_list = &msa_perm_list[mem_region->perm];
+	}
+
+	for (i = 0; i < old_perm_list->nelems; ++i)
+		source_vmids[i] = old_perm_list->vmids[i];
+
+	for (i = 0; i < new_perm_list->nelems; ++i) {
+		dest_vmids[i] = new_perm_list->vmids[i];
+		dest_perms[i] = new_perm_list->perms[i];
+	}
+
+	ret = hyp_assign_phys(addr, size, source_vmids, old_perm_list->nelems,
+			      dest_vmids, dest_perms, new_perm_list->nelems);
+	if (ret)
+		icnss_pr_err("Hypervisor map failed for PA=%pa size=%u err=%d\n",
+			     &addr, size, ret);
+	else
+		icnss_pr_info("Hypervisor map PA=%pa size=%u secure=%u perm=%d\n",
+			      &addr, size, mem_region->secure_flag, new_perm);
+
+	return ret;
+}
+
+static int icnss_assign_msa_perm_all(struct icnss_priv *priv,
+				     enum icnss_msa_perm new_perm)
+{
+	int ret;
+	int i;
+	enum icnss_msa_perm old_perm;
+
+	if (priv->nr_mem_region > WLFW_MAX_NUM_MEMORY_REGIONS) {
+		icnss_pr_err("Invalid memory region len %d\n",
+			     priv->nr_mem_region);
+		return -EINVAL;
+	}
+
+	for (i = 0; i < priv->nr_mem_region; i++) {
+		old_perm = priv->mem_region[i].perm;
+		ret = icnss_assign_msa_perm(&priv->mem_region[i], new_perm);
+		if (ret)
+			goto err_unmap;
+		priv->mem_region[i].perm = new_perm;
+	}
+	return 0;
+
+err_unmap:
+	for (i--; i >= 0; i--) {
+		icnss_assign_msa_perm(&priv->mem_region[i], old_perm);
+		priv->mem_region[i].perm = old_perm;
+	}
+	return ret;
+}
+
 static int icnss_driver_event_server_arrive(struct icnss_priv *priv,
 						 void *data)
 {
@@ -955,10 +1054,20 @@ static int icnss_driver_event_server_arrive(struct icnss_priv *priv,
 			goto fail;
 		}
 
+		if (!test_bit(ICNSS_MSA0_ASSIGNED, &priv->state)) {
+			ret = icnss_assign_msa_perm_all(priv,
+							ICNSS_MSA_PERM_WLAN_HW_RW);
+			if (ret < 0) {
+				ignore_assert = true;
+				goto fail;
+			}
+			set_bit(ICNSS_MSA0_ASSIGNED, &priv->state);
+		}
+
 		ret = wlfw_msa_ready_send_sync_msg(priv);
 		if (ret < 0) {
 			ignore_assert = true;
-			goto fail;
+			goto err_setup_msa;
 		}
 	}
 
@@ -1059,6 +1168,9 @@ static int icnss_driver_event_server_arrive(struct icnss_priv *priv,
 
 device_info_failure:
 	icnss_hw_power_off(priv);
+err_setup_msa:
+	if (test_and_clear_bit(ICNSS_MSA0_ASSIGNED, &priv->state))
+		icnss_assign_msa_perm_all(priv, ICNSS_MSA_PERM_HLOS_ALL);
 fail:
 	ICNSS_ASSERT(ignore_assert);
 qmi_registered:
@@ -4815,6 +4927,9 @@ static int icnss_remove(struct platform_device *pdev)
 		icnss_slate_ssr_unregister_notifier(priv);
 
 	icnss_destroy_ramdump_device(priv->msa0_dump_dev);
+
+	if (test_and_clear_bit(ICNSS_MSA0_ASSIGNED, &priv->state))
+		icnss_assign_msa_perm_all(priv, ICNSS_MSA_PERM_HLOS_ALL);
 
 	if (priv->wpss_supported) {
 		icnss_dms_deinit(priv);

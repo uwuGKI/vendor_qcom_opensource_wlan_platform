@@ -131,6 +131,7 @@ enum icnss_driver_state {
 	ICNSS_SLATE_UP,
 	ICNSS_SLATE_READY,
 	ICNSS_LOW_POWER,
+	ICNSS_MSA0_ASSIGNED,
 };
 
 struct ce_irq_list {
@@ -311,10 +312,25 @@ struct wlfw_fw_version_info {
 	char fw_build_timestamp[WLFW_MAX_TIMESTAMP_LEN + 1];
 };
 
+#define ICNSS_MAX_VMIDS 4
+
+enum icnss_msa_perm {
+	ICNSS_MSA_PERM_HLOS_ALL = 0,
+	ICNSS_MSA_PERM_WLAN_HW_RW,
+	ICNSS_MSA_PERM_MAX,
+};
+
+struct icnss_msa_perm_list_t {
+	const int vmids[ICNSS_MAX_VMIDS];
+	const int perms[ICNSS_MAX_VMIDS];
+	const int nelems;
+};
+
 struct icnss_mem_region_info {
 	uint64_t reg_addr;
 	uint32_t size;
 	uint8_t secure_flag;
+	enum icnss_msa_perm perm;
 };
 
 struct icnss_msi_user {
